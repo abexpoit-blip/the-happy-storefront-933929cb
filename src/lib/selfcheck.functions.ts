@@ -146,6 +146,14 @@ export const startSelfCheck = createServerFn({ method: "POST" })
       }
     }
 
+    // Enforce 4-minute post-purchase check window on sold store items before charging credits
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { assertPurchasedCardsWithinWindow } = await import("@/lib/purchaseCheckWindow.server");
+    await assertPurchasedCardsWithinWindow(
+      supabaseAdmin,
+      lines.map((l) => digits(l.split("|")[0] ?? "")),
+    );
+
     // credits are charged first — no credits, no check
     const { data: creditsSpent, error } = await context.supabase.rpc("charge_self_check", { _cards: lines.length });
     if (error) throw new Error(error.message);
@@ -162,14 +170,11 @@ export const startSelfCheck = createServerFn({ method: "POST" })
       taskId = await createTask(gate, lines);
     } catch (e) {
       // refund the credits when the gateway refuses the task
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await (supabaseAdmin as any).rpc("refund_check_credits", { _user_id: context.userId, _credits: credits });
       throw e;
     }
 
-
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error: saveError } = await (supabaseAdmin as any).from("self_checks").insert({
       user_id: context.userId,

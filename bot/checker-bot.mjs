@@ -627,6 +627,10 @@ async function runCheck(chat, from, cards) {
       await menu(chat, "❌ <b>Insufficient Balance</b>\nPlease recharge your balance first using 💎 Recharge.");
       return;
     }
+    if (msg.includes("purchased_check_expired")) {
+      await menu(chat, "⏰ <b>Check Window Expired</b>\nPurchased items can only be checked within 4 minutes of purchase.");
+      return;
+    }
     await menu(chat, `❌ ${esc(msg)}`);
     return;
   }

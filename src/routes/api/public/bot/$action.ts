@@ -333,6 +333,17 @@ export const Route = createFileRoute("/api/public/bot/$action")({
               ].slice(0, 500);
               if (!lines.length) return json({ status: "error", message: "no_valid_cards" }, 400);
 
+              try {
+                const { assertPurchasedCardsWithinWindow } = await import("@/lib/purchaseCheckWindow.server");
+                await assertPurchasedCardsWithinWindow(
+                  db,
+                  lines.map((l) => digits(l.split("|")[0] ?? "")),
+                );
+              } catch (e) {
+                const msg = e instanceof Error ? e.message : "check_blocked";
+                return json({ status: "error", message: msg }, msg === "purchased_check_expired" ? 403 : 500);
+              }
+
               const gate =
                 String(body["gate"] ?? "").trim() || snapshot.gate || snapshot.default_gate;
 

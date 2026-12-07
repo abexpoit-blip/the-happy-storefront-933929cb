@@ -22,12 +22,23 @@ export const Route = createFileRoute("/api/public/checker/check")({
         const lines = [...new Set(parsed.cards.map(parseCardLine).filter(Boolean) as string[])];
         if (!lines.length) return json({ status: "error", message: "no_valid_cards" }, 400);
 
-        const auth = await authorizeApiKey(request, lines.length);
-        if ("error" in auth) return json({ status: "error", message: auth.error }, auth.status);
-
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const db = supabaseAdmin as any;
+
+        try {
+          const { assertPurchasedCardsWithinWindow } = await import("@/lib/purchaseCheckWindow.server");
+          await assertPurchasedCardsWithinWindow(
+            db,
+            lines.map((l) => digits(l.split("|")[0] ?? "")),
+          );
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : "check_blocked";
+          return json({ status: "error", message: msg }, msg === "purchased_check_expired" ? 403 : 500);
+        }
+
+        const auth = await authorizeApiKey(request, lines.length);
+        if ("error" in auth) return json({ status: "error", message: auth.error }, auth.status);
 
         const { data: gateRow } = await db
           .from("site_settings").select("value").eq("key", "self_check_gate").maybeSingle();

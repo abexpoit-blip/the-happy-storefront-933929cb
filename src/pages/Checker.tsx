@@ -197,6 +197,7 @@ const Checker = () => {
       const m = e instanceof Error ? e.message : String(e);
       toast.error(
         m.includes("insufficient_credits") ? "Not enough check credits. Buy credits first."
+        : m.includes("purchased_check_expired") ? "Time expired — purchased items can only be checked within 4 minutes of purchase."
         : m.includes("insufficient_balance") ? "Insufficient balance."
         : m.includes("no_valid_cards") ? "No valid cards. Use PAN|MM|YYYY|CVV per line."
         : m.includes("checker_not_configured") ? "Checker gateway is not configured yet."
