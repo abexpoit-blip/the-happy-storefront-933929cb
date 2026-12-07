@@ -374,7 +374,7 @@ const OrderDetail = ({
     return () => clearInterval(t);
   }, []);
 
-  /** milliseconds left in the 2 minute refund-check window (0 = expired) */
+  /** milliseconds left in the 4 minute refund-check window (0 = expired) */
   const leftMs = useCallback((created: string) => {
     const t = new Date(created).getTime();
     if (!Number.isFinite(t)) return 0;
@@ -444,7 +444,7 @@ const OrderDetail = ({
       }
       toast.error(
         msg.includes("insufficient_balance") ? "Not enough balance for the check fee"
-        : msg.includes("check_window_expired") ? "Time expired — the 1-minute refund check window is over"
+        : msg.includes("check_window_expired") ? "Time expired — the 4-minute refund check window is over"
         : msg.includes("already_checked") ? "This card was already checked"
         : msg.includes("no_card_data") ? "Card data unavailable for this check"
         : msg,
@@ -681,7 +681,7 @@ const OrderDetail = ({
                         <button
                           onClick={() => setExpiredWarningOpen(true)}
                           className="rounded-md border border-[#c62828]/40 bg-[#c62828]/10 hover:bg-[#c62828]/20 px-2.5 py-1 text-[11.5px] font-semibold text-[#ff8a80] inline-flex items-center gap-1 transition"
-                          title="1-minute refund check window has expired"
+                          title="4-minute refund check window has expired"
                         >
                           <Clock className="h-3 w-3 text-[#ff8a80]" />
                           Time expired
@@ -700,12 +700,12 @@ const OrderDetail = ({
       </div>
 
       <p className="mt-3 text-[12px] text-[#777]">
-        Only refund cards show a CHECK button, and only for 1 minute (60 seconds) after the purchase. Checking costs the
-        per-card fee: DEAD is refunded to your balance, LIVE stays charged. After 1 minute the refund window expires,
+        Only refund cards show a CHECK button, and only for 4 minutes (240 seconds) after the purchase. Checking costs the
+        per-card fee: DEAD is refunded to your balance, LIVE stays charged. After 4 minutes the refund window expires,
         the button shows “Time expired”, and no refunds can be issued under any circumstances.
       </p>
 
-      {/* 1-Minute Refund Window Expired Warning Modal */}
+      {/* 4-Minute Refund Window Expired Warning Modal */}
       <Dialog open={expiredWarningOpen} onOpenChange={setExpiredWarningOpen}>
         <DialogContent className="max-w-md bg-[#0c1430] border border-rose-500/30 text-white shadow-2xl">
           <DialogHeader>
@@ -716,9 +716,9 @@ const OrderDetail = ({
               <DialogTitle className="text-lg font-bold text-white">Refund Window Expired</DialogTitle>
             </div>
             <DialogDescription className="mt-3 text-slate-300 text-[13.5px] leading-relaxed">
-              The <strong className="text-rose-400">1-minute (60 seconds)</strong> refund check window for this card has expired.
+              The <strong className="text-rose-400">4-minute (240 seconds)</strong> refund check window for this card has expired.
               <br /><br />
-              According to store rules, even if this card is dead or inactive upon checking, <strong className="text-white">no refund or replacement will be granted</strong>. The automated refund policy is strictly enforced within 60 seconds from purchase.
+              According to store rules, even if this card is dead or inactive upon checking, <strong className="text-white">no refund or replacement will be granted</strong>. The automated refund policy is strictly enforced within 4 minutes from purchase.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="mt-5 sm:justify-end">

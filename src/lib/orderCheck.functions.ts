@@ -4,8 +4,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const digits = (s: string) => s.replace(/\D/g, "");
 
-/** Buyers can only run the refund check for 1 minute (60 seconds) after the purchase. */
-export const CHECK_WINDOW_MS = 1 * 60 * 1000;
+/** Buyers can only run the refund check for 4 minutes (240 seconds) after the purchase. */
+export const CHECK_WINDOW_MS = 4 * 60 * 1000;
 
 /** Parse ONE line: find the PAN anywhere, then MM, YY(YY), CVV after it (MM/YY combos allowed). */
 function parseOne(raw: string): { line: string; pan: string } | null {
