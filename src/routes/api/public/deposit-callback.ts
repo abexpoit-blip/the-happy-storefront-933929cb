@@ -60,33 +60,39 @@ export const Route = createFileRoute("/api/public/deposit-callback")({
 
           const { verifyNowpaymentsIpn, mapNowPaymentStatus } = await import("@/lib/nowpayments.server");
 
-          // Verify signature if provided
-          if (nowpaymentsSig) {
-            let secret = (process.env.NOWPAYMENTS_IPN_SECRET || "").trim();
-            if (!secret) {
-              const { data: row } = await (supabaseAdmin as any)
-                .from("site_settings")
-                .select("value")
-                .eq("key", "nowpayments_ipn_secret")
-                .maybeSingle();
-              if (row?.value) secret = String(row.value).trim();
-            }
-            if (secret) {
-              const sigOk = verifyNowpaymentsIpn(raw, nowpaymentsSig, secret);
-              if (!sigOk) {
-                console.warn("[NOWPayments IPN] Invalid signature received:", nowpaymentsSig);
-              }
-            }
+          // Enforce HMAC SHA-512 IPN signature verification
+          let secret = (process.env.NOWPAYMENTS_IPN_SECRET || "").trim();
+          if (!secret) {
+            const { data: row } = await (supabaseAdmin as any)
+              .from("site_settings")
+              .select("value")
+              .eq("key", "nowpayments_ipn_secret")
+              .maybeSingle();
+            if (row?.value) secret = String(row.value).trim();
+          }
+          if (!secret || !nowpaymentsSig || !verifyNowpaymentsIpn(raw, nowpaymentsSig, secret)) {
+            console.warn("[NOWPayments IPN] Rejected missing or invalid signature");
+            return new Response("Invalid signature", { status: 401 });
           }
 
-          // Locate deposit by order_id (dep.id) OR invoice_id (payment_id)
-          let query = (supabaseAdmin as any).from("deposits").select("*");
-          if (orderId && orderId !== "null") {
-            query = query.or(`id.eq.${orderId},invoice_id.eq.${paymentId}`);
-          } else if (paymentId) {
-            query = query.eq("invoice_id", paymentId);
+          // Locate deposit safely without raw filter string interpolation
+          let depRecord: any = null;
+          if (paymentId) {
+            const { data } = await (supabaseAdmin as any)
+              .from("deposits")
+              .select("*")
+              .eq("invoice_id", paymentId)
+              .maybeSingle();
+            depRecord = data;
           }
-          const { data: depRecord } = await query.maybeSingle();
+          if (!depRecord && orderId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)) {
+            const { data } = await (supabaseAdmin as any)
+              .from("deposits")
+              .select("*")
+              .eq("id", orderId)
+              .maybeSingle();
+            depRecord = data;
+          }
 
           if (!depRecord) {
             console.warn("[NOWPayments IPN] Deposit record not found for payment:", paymentId, "order:", orderId);
